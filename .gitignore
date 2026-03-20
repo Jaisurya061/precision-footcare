@@ -34,3 +34,5 @@ yarn.lock
 *.bat
 *.vbs
 *.ps1
+
+.vercel

@@ -12,14 +12,62 @@ const app = express();
 app.use(cors());
 app.use(bodyParser.json());
 
-const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/precision';
+/* =========================
+   ✅ ENV VALIDATION (IMPORTANT)
+========================= */
+const MONGO_URI = process.env.MONGO_URI;
 
-let isConnected = false;
-async function connectDB() {
-  if (isConnected) return;
-  await mongoose.connect(MONGO_URI, { useNewUrlParser: true, useUnifiedTopology: true });
-  isConnected = true;
+if (!MONGO_URI) {
+  console.error("❌ MONGO_URI is missing in environment variables");
+  throw new Error("MONGO_URI is not defined");
 }
+
+/* =========================
+   ✅ SERVERLESS SAFE DB CONNECTION
+========================= */
+let cached = global.mongoose;
+
+if (!cached) {
+  cached = global.mongoose = { conn: null, promise: null };
+}
+
+async function connectDB() {
+  if (cached.conn) return cached.conn;
+
+  if (!cached.promise) {
+    console.log("⏳ Connecting to MongoDB...");
+
+    cached.promise = mongoose.connect(MONGO_URI, {
+      useNewUrlParser: true,
+      useUnifiedTopology: true,
+    }).then((mongoose) => {
+      console.log("✅ MongoDB connected");
+      return mongoose;
+    }).catch(err => {
+      console.error("❌ MongoDB connection error:", err);
+      throw err;
+    });
+  }
+
+  cached.conn = await cached.promise;
+  return cached.conn;
+}
+
+/* =========================
+   ✅ DB MIDDLEWARE
+========================= */
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    console.error("❌ DB connection failed:", err);
+    res.status(500).json({
+      error: "Database connection failed",
+      details: err.message
+    });
+  }
+});
 
 const stockSchema = new mongoose.Schema({ model: { type: String, required: true }, colour: { type: String, required: true }, size: { type: String, required: true }, spec: String, quantity: { type: Number, required: true }, createdAt: { type: Date, default: Date.now } });
 const Stock = mongoose.models.Stock || mongoose.model('Stock', stockSchema);
