@@ -1,0 +1,1033 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Precision Shop Management System</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .container { max-width: 1400px; margin: 20px auto; padding: 20px; }
+        .header { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); color: white; padding: 25px; border-radius: 15px; margin-bottom: 25px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+        .header h1 { font-size: 28px; margin-bottom: 5px; }
+        .header p { opacity: 0.9; font-size: 14px; }
+        .nav { display: flex; gap: 12px; margin-bottom: 25px; flex-wrap: wrap; }
+        .btn { padding: 12px 24px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; transition: all 0.3s; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+        .sub-btn { background: linear-gradient(135deg, #6c757d 0%, #495057 100%); padding: 10px 20px; font-size: 14px; }
+        .sub-btn.active { background: linear-gradient(135deg, #28a745 0%, #20c997 100%); }
+        .sub-btn:hover { filter: brightness(1.1); }
+        .section { background: white; padding: 30px; border-radius: 15px; margin-bottom: 25px; display: none; box-shadow: 0 8px 32px rgba(0,0,0,0.1); }
+        .section.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .section h2 { color: #2a5298; margin-bottom: 20px; font-size: 24px; border-bottom: 3px solid #667eea; padding-bottom: 10px; }
+        .section h3 { color: #495057; margin-bottom: 15px; font-size: 20px; }
+        .section h4 { color: #6c757d; margin: 20px 0 10px; font-size: 18px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        th, td { border: 1px solid #e9ecef; padding: 14px; text-align: left; }
+        th { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; font-weight: 600; text-transform: uppercase; font-size: 12px; letter-spacing: 0.5px; }
+        tr:nth-child(even) { background-color: #f8f9fa; }
+        tr:hover { background-color: #e9ecef; transition: background-color 0.2s; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; color: #495057; font-size: 14px; }
+        input, select { width: 100%; padding: 12px; border: 2px solid #e9ecef; border-radius: 8px; font-size: 14px; transition: border-color 0.3s; }
+        input:focus, select:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1); }
+        .report-filters { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; background: #f8f9fa; padding: 15px; border-radius: 8px; }
+        .report-filters select { width: auto; min-width: 180px; }
+        .logo { width: 60px; height: 60px; border-radius: 12px; object-fit: cover; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+        .highlight-row { background: #fff3cd !important; border-left: 4px solid #ffc107 !important; }
+        .note { font-size: 13px; color: #6c757d; background: #f8f9fa; padding: 10px; border-radius: 6px; margin-bottom: 15px; }
+        #whoami { margin-top: 10px; color: #e9ecef; font-size: 13px; font-weight: 500; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header" style="display:flex;align-items:center;gap:12px;">
+            <img src="https://content3.jdmagicbox.com/v2/comp/chennai/x8/044pxx44.xx44.140522160015.i3x8/catalogue/precision-diabetic-footwear-madhavaram-chennai-shoe-dealers-vnt4mkah9z.jpg" alt="Precision logo" class="logo" />
+            <div>
+                <h1>Precision Shop Management System</h1>
+                <p>Stock, Sales & Raw Material Tracking</p>
+            </div>
+        </div>
+
+        <div class="nav">
+            <button class="btn" onclick="showSection('stock-mgmt')">Stock Management</button>
+            <button class="btn" onclick="showSection('sales')">Sales</button>
+            <button id="nav-raw-material" class="btn" onclick="showSection('raw-material')">Raw Material</button>
+            <button class="btn admin-only" onclick="showSection('users')">Users</button>
+            <button class="btn" onclick="showSection('reports')">Reports</button>
+            <button class="btn" style="margin-left:auto;" onclick="logout()">Logout</button>
+        </div>
+        <style>
+            .highlight-row { background:#fff0d6 !important; }
+        </style>
+
+        <!-- Stock Management Section -->
+        <div id="stock-mgmt" class="section active">
+            <h2>Stock Management</h2>
+
+            <div style="margin: 10px 0; display:flex; gap:10px; flex-wrap:wrap;">
+                <button id="btn-current-stock" class="btn sub-btn" onclick="showStockSubsection('current-stock-section')">Current Stock</button>
+                <button id="btn-new-stock" class="btn sub-btn" onclick="showStockSubsection('new-stock-section')">New Stock</button>
+            </div>
+
+            <!-- Current Stock Subsection -->
+            <div id="current-stock-section">
+                <h3>Current Stock</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Model</th>
+                            <th>Colour</th>
+                            <th>Size</th>
+                            <th>Specification</th>
+                            <th>Quantity</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>    
+                    <tbody id="current-stock"></tbody>
+                </table>
+            </div>
+
+            <!-- New Stock Subsection -->
+            <div id="new-stock-section" style="display:none; margin-top:20px;">
+                <h3>Add New Stock</h3>
+                <div class="form-group">
+                    <label>Model:</label>
+                    <input type="text" id="model" placeholder="Model name">
+                </div>
+                <div class="form-group">
+                    <label>Colour:</label>
+                    <input type="text" id="colour" placeholder="Colour">
+                </div>
+                <div class="form-group">
+                    <label>Size:</label>
+                    <input type="text" id="size" placeholder="Size">
+                </div>
+                <div class="form-group">
+                    <label>Specification:</label>
+                    <input type="text" id="spec" placeholder="Specification / notes">
+                </div>
+                <div class="form-group">
+                    <label>Quantity:</label>
+                    <input type="number" id="quantity" placeholder="Quantity">
+                </div>
+                <button class="btn" onclick="addStock()">Add Stock</button>
+            </div>
+        </div>
+
+        <!-- Sales Section -->
+        <div id="sales" class="section">
+            <h2>Sales</h2>
+            <div style="margin: 10px 0; display:flex; gap:10px; flex-wrap:wrap;">
+                <button id="btn-sale-history" class="btn sub-btn" onclick="showSalesSubsection('sale-history-section')">Sale History</button>
+                <button id="btn-sale-record" class="btn sub-btn" onclick="showSalesSubsection('sale-record-section')">Record Sale</button>
+            </div>
+
+            <div id="sale-history-section">
+                <h3>Sale History</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Model</th>
+                            <th>Colour</th>
+                            <th>Size</th>
+                            <th>Specification</th>
+                            <th>Quantity</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sales-table"></tbody>
+                </table>
+            </div>
+
+            <div id="sale-record-section" style="display:none; margin-top:20px;">
+                <h3>Record Sale</h3>
+                <div class="form-group">
+                    <label>Model:</label>
+                    <input type="text" id="sale-model" placeholder="Model name">
+                </div>
+                <div class="form-group">
+                    <label>Colour:</label>
+                    <input type="text" id="sale-colour" placeholder="Colour">
+                </div>
+                <div class="form-group">
+                    <label>Size:</label>
+                    <input type="text" id="sale-size" placeholder="Size">
+                </div>
+                <div class="form-group">
+                    <label>Specification:</label>
+                    <input type="text" id="sale-spec" placeholder="Specification / notes">
+                </div>
+                <div class="form-group">
+                    <label>Quantity:</label>
+                    <input type="number" id="sale-quantity" placeholder="Quantity">
+                </div>
+                <button class="btn" onclick="recordSale()">Record Sale</button>
+            </div>
+        </div>
+
+        <!-- Raw Material Section -->
+        <div id="raw-material" class="section">
+            <h2>Raw Material Procurement</h2>
+
+            <div style="margin: 10px 0; display:flex; gap:10px; flex-wrap:wrap;">
+                <button id="btn-raw-available" class="btn sub-btn" onclick="showRawSubsection('raw-available-section')">Available Materials</button>
+                <button id="btn-raw-records" class="btn sub-btn" onclick="showRawSubsection('raw-records-section')">Procurement Records</button>
+                <button id="btn-raw-usage" class="btn sub-btn" onclick="showRawSubsection('raw-usage-section')">Usage Records</button>
+                <button id="btn-raw-add" class="btn sub-btn" onclick="showRawSubsection('raw-add-section')">Add / Use Material</button>
+            </div>
+
+            <div id="raw-available-section">
+                <h3>Current Available Materials</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Material</th>
+                            <th>Colour</th>
+                            <th>Size/Count</th>
+                            <th>Quantity</th>
+                        </tr>
+                    </thead>
+                    <tbody id="raw-material-table"></tbody>
+                </table>
+            </div>
+
+            <div id="raw-records-section" style="display:none; margin-top:20px;">
+                <h3>Procurement Records</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Material Type</th>
+                            <th>Specification</th>
+                            <th>Colour</th>
+                            <th>Size/Count</th>
+                            <th>Quantity</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="raw-material-records"></tbody>
+                </table>
+            </div>
+
+            <div id="raw-usage-section" style="display:none; margin-top:20px;">
+                <h3>Usage Records</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Material Type</th>
+                            <th>Specification</th>
+                            <th>Colour</th>
+                            <th>Size/Count</th>
+                            <th>Quantity</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="raw-material-usages"></tbody>
+                </table>
+            </div>
+
+            <div id="raw-add-section" style="display:none; margin-top:20px;">
+                <h3 style="margin-top: 20px;">Add Raw Material</h3>
+                
+                    <div class="form-group">
+                        <label>Material Type:</label>
+                        <select id="material-type">
+                            <option>Bottom Sheet</option>
+                            <option>Hard Sheet (12mm, 20mm, 6mm, 10mm)</option>
+                            <option>MCP - 1st Quality</option>
+                            <option>MCP - 2nd Quality</option>
+                            <option>Eva Sheet (2mm, 3mm)</option>
+                            <option>Rexine & Leather (meters)</option>
+                            <option>Canvas & Gada (meters)</option>
+                            <option>Glue</option>
+                            <option>Latex Rubber Milk</option>
+                            <option>Sewing Thread</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <input id="other-material-type" placeholder="Type material type" style="display:none;margin-top:8px;" />
+                    </div>
+                <div class="form-group">
+                    <label>Specification/Colour:</label>
+                    <input type="text" id="material-spec" placeholder="Specification (notes)">
+                </div>
+                <div class="form-group">
+                    <label>Colour:</label>
+                    <input type="text" id="material-colour" placeholder="Colour">
+                </div>
+                <div class="form-group">
+                    <label>Size:</label>
+                    <input type="text" id="material-size" placeholder="Size or count">
+                </div>
+                <div class="form-group">
+                    <label>Quantity:</label>
+                    <input type="number" id="material-qty" placeholder="Quantity">
+                </div>
+                <button class="btn" onclick="addRawMaterial()">Add Material</button>
+                <hr style="margin:20px 0;">
+                <h4>Use Material</h4>
+                
+                    <div class="form-group">
+                        <label>Material Type:</label>
+                        <select id="use-material-type">
+                            <option>Bottom Sheet</option>
+                            <option>Hard Sheet (12mm, 20mm, 6mm, 10mm)</option>
+                            <option>MCP - 1st Quality</option>
+                            <option>MCP - 2nd Quality</option>
+                            <option>Eva Sheet (2mm, 3mm)</option>
+                            <option>Rexine & Leather (meters)</option>
+                            <option>Canvas & Gada (meters)</option>
+                            <option>Glue</option>
+                            <option>Latex Rubber Milk</option>
+                            <option>Sewing Thread</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <input id="use-other-material-type" placeholder="Type material type" style="display:none;margin-top:8px;" />
+                    </div>
+                <div class="form-group">
+                    <label>Colour:</label>
+                    <input type="text" id="use-material-colour" placeholder="Colour">
+                </div>
+                <div class="form-group">
+                    <label>Size/Count:</label>
+                    <input type="text" id="use-material-size" placeholder="Size or count">
+                </div>
+                <div class="form-group">
+                    <label>Quantity Used:</label>
+                    <input type="number" id="use-material-qty" placeholder="Quantity">
+                </div>
+                <button class="btn" onclick="useRawMaterial()">Record Usage</button>
+            </div>
+        </div>
+
+        <!-- Users Section (admin only) -->
+        <div id="users" class="section">
+            <h2>Users Management</h2>
+            <div style="margin-bottom:12px;">
+                <strong>Admin Highlight Controls:</strong>
+                <div style="display:flex;gap:8px;align-items:center;margin-top:6px;">
+                    <label style="margin:0">Highlight when &lt;=</label>
+                    <input id="highlight-threshold" type="number" style="width:90px;" value="3" />
+                    <label style="margin:0">Zeros only</label>
+                    <input id="highlight-zero-only" type="checkbox" />
+                    <button class="btn admin-only" onclick="applyHighlights(true)">Apply Highlight</button>
+                </div>
+            </div>
+            <p class="note">Admin can create and delete users.</p>
+            <table>
+                <thead>
+                    <tr><th>Username</th><th>Role</th><th>Created</th><th>Action</th></tr>
+                </thead>
+                <tbody id="users-table"></tbody>
+            </table>
+            <h3 style="margin-top:20px;">Create User</h3>
+            <div class="form-group">
+                <label>Username:</label>
+                <input id="new-user-username" />
+            </div>
+            <div class="form-group">
+                <label>Password:</label>
+                <input id="new-user-password" type="password" />
+            </div>
+            <div class="form-group">
+                <label>Role:</label>
+                <select id="new-user-role"><option value="user">user</option><option value="branch">branch</option><option value="admin">admin</option></select>
+            </div>
+            <button class="btn admin-only" onclick="createUser()">Create User</button>
+        </div>
+
+        <!-- Reports Section -->
+        <div id="reports" class="section">
+            <h2>Reports & Analytics</h2>
+            <div class="report-filters">
+                <select id="report-type">
+                    <option>Stock Summary</option>
+                    <option>Sales Report</option>
+                    <option>Raw Material Report</option>
+                </select>
+                <select id="date-range">
+                    <option value="today">Today</option>
+                    <option value="week">Week</option>
+                    <option value="month">Month</option>
+                    <option value="year">Year</option>
+                    <option value="custom">Custom</option>
+                </select>
+                <input type="date" id="report-start" style="display:none; width:160px;" />
+                <input type="date" id="report-end" style="display:none; width:160px;" />
+                <button class="btn" onclick="generateReport()">Generate Report</button>
+                <button class="btn" onclick="downloadExcel()">Download Excel</button>
+            </div>
+            <div id="report-content" style="margin-top: 20px;"></div>
+        </div>
+    </div>
+
+    <script>
+        // Role helpers: enforce login and toggle admin-only UI
+        function getRole() { return sessionStorage.getItem('role') || null; }
+        function applyRoleVisibility() {
+            const role = getRole();
+            document.querySelectorAll('.admin-only').forEach(el => {
+                el.style.display = (role === 'admin') ? '' : 'none';
+            });
+            // Raw material tab visible to admin and branch only
+            const rawNav = document.getElementById('nav-raw-material');
+            if (rawNav) rawNav.style.display = (role === 'admin' || role === 'branch') ? '' : 'none';
+            const user = sessionStorage.getItem('username');
+            const header = document.querySelector('.header');
+            if (header) {
+                let who = document.getElementById('whoami');
+                if (!who) { who = document.createElement('div'); who.id = 'whoami'; who.style.marginTop = '8px'; who.style.color = '#ddd'; header.appendChild(who); }
+                who.innerText = user ? `Signed in as ${user} (${role || 'guest'})` : 'Not signed in';
+            }
+        }
+
+        // If not logged in, redirect to login page
+        function ensureLoggedIn() {
+            const r = getRole();
+            if (!r) {
+                window.location.href = 'idpassword.html';
+            }
+        }
+        // API base: use localhost when file protocol, otherwise relative paths
+        const API_BASE = (location.protocol === 'file:') ? 'http://localhost:3000' : '';
+
+        // helpers to check availability
+        async function getStockItem(model, colour, size) {
+            try {
+                const res = await fetch(API_BASE + '/api/stock');
+                const items = await res.json();
+                return items.find(i => (i.model||'').trim().toLowerCase() === (model||'').trim().toLowerCase()
+                    && (i.colour||'').trim().toLowerCase() === (colour||'').trim().toLowerCase()
+                    && (i.size||'').trim().toLowerCase() === (size||'').trim().toLowerCase());
+            } catch (e) { console.error('getStockItem failed', e); return null; }
+        }
+
+        async function getRawSummaryItem(materialType, colour, sizeOrCount) {
+            try {
+                const res = await fetch(API_BASE + '/api/raw-material/summary');
+                const items = await res.json();
+                return items.find(i => (i.materialType||'').trim().toLowerCase() === (materialType||'').trim().toLowerCase()
+                    && ((i.colour||'').trim().toLowerCase() === (colour||'').trim().toLowerCase())
+                    && ((i.sizeOrCount||'').trim().toLowerCase() === (sizeOrCount||'').trim().toLowerCase()));
+            } catch (e) { console.error('getRawSummaryItem failed', e); return null; }
+        }
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+        }
+
+        function showStockSubsection(subId) {
+            document.getElementById('current-stock-section').style.display = 'none';
+            document.getElementById('new-stock-section').style.display = 'none';
+            document.getElementById(subId).style.display = 'block';
+
+            // toggle active state on sub buttons
+            const btnCurrent = document.getElementById('btn-current-stock');
+            const btnNew = document.getElementById('btn-new-stock');
+            if (btnCurrent) btnCurrent.classList.remove('active');
+            if (btnNew) btnNew.classList.remove('active');
+            if (subId === 'current-stock-section' && btnCurrent) btnCurrent.classList.add('active');
+            if (subId === 'new-stock-section' && btnNew) btnNew.classList.add('active');
+        }
+
+        function showSalesSubsection(subId) {
+            document.getElementById('sale-history-section').style.display = 'none';
+            document.getElementById('sale-record-section').style.display = 'none';
+            const el = document.getElementById(subId);
+            if (el) el.style.display = 'block';
+            // toggle active state on buttons
+            const btnHist = document.getElementById('btn-sale-history');
+            const btnRec = document.getElementById('btn-sale-record');
+            if (btnHist) btnHist.classList.remove('active');
+            if (btnRec) btnRec.classList.remove('active');
+            if (subId === 'sale-history-section' && btnHist) btnHist.classList.add('active');
+            if (subId === 'sale-record-section' && btnRec) btnRec.classList.add('active');
+        }
+
+        async function addStock() {
+            const model = document.getElementById('model').value.trim();
+            const colour = document.getElementById('colour').value.trim();
+            const size = document.getElementById('size').value.trim();
+            const spec = document.getElementById('spec').value.trim();
+            const qty = parseInt(document.getElementById('quantity').value, 10);
+
+            if (!model || !colour || !size || !qty || qty <= 0) {
+                alert('Please fill all fields with valid values.');
+                return;
+            }
+
+            try {
+                const res = await fetch(API_BASE + '/api/stock', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ model, colour, size, spec, quantity: qty })
+                });
+                if (!res.ok) throw new Error('Failed to add');
+                // clear inputs
+                document.getElementById('model').value = '';
+                document.getElementById('colour').value = '';
+                document.getElementById('size').value = '';
+                document.getElementById('spec').value = '';
+                document.getElementById('quantity').value = '';
+                // refresh list
+                await loadStocks();
+                showStockSubsection('current-stock-section');
+            } catch (err) {
+                alert('Error adding stock: ' + err.message);
+            }
+        }
+
+        async function removeRow(btn) {
+            const tr = btn.closest('tr');
+            const id = tr && tr.getAttribute('data-id');
+            if (!id) return;
+            if (!confirm('Delete this item?')) return;
+            try {
+                const res = await fetch(API_BASE + '/api/stock/' + id, { method: 'DELETE' });
+                if (!res.ok) throw new Error('Delete failed');
+                await loadStocks();
+            } catch (err) {
+                alert('Error deleting: ' + err.message);
+            }
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/[&"'<>]/g, function (c) {
+                return ({'&':'&amp;','"':'&quot;','\'':'&#39;','<':'&lt;','>':'&gt;'})[c];
+            });
+        }
+
+        function recordSale() { alert('Sale recorded!'); }
+        async function recordSale() {
+            const model = document.getElementById('sale-model').value.trim();
+            const colour = document.getElementById('sale-colour').value.trim();
+            const size = document.getElementById('sale-size').value.trim();
+            const spec = document.getElementById('sale-spec').value.trim();
+            const qty = parseInt(document.getElementById('sale-quantity').value, 10);
+            if (!model || !colour || !size || !qty || qty <= 0) { alert('Fill sale fields'); return; }
+            try {
+                const stockItem = await getStockItem(model, colour, size);
+                if (!stockItem) { alert('Not available in current stock'); return; }
+                if ((stockItem.quantity || 0) <= 0) { alert('Not available in current stock'); return; }
+                if (qty > stockItem.quantity) { alert('Insufficient stock. Available: ' + stockItem.quantity); return; }
+
+                const res = await fetch(API_BASE + '/api/sales', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model, colour, size, spec, quantitySold: qty }) });
+                if (!res.ok) {
+                    const txt = await res.text().catch(()=>null);
+                    throw new Error(txt || 'Failed to record sale');
+                }
+                document.getElementById('sale-model').value = '';
+                document.getElementById('sale-colour').value = '';
+                document.getElementById('sale-size').value = '';
+                document.getElementById('sale-spec').value = '';
+                document.getElementById('sale-quantity').value = '';
+                await loadSales();
+                await loadStocks();
+                alert('Sale recorded!');
+            } catch (err) { alert('Error: ' + err.message); }
+        }
+
+        async function addRawMaterial() {
+            let materialType = (document.getElementById('material-type') && document.getElementById('material-type').value) || '';
+            const other = document.getElementById('other-material-type');
+            if (materialType === 'Other') materialType = other && other.value.trim();
+            const spec = document.getElementById('material-spec').value.trim();
+            const colour = document.getElementById('material-colour').value.trim();
+            const sizeOrCount = document.getElementById('material-size').value.trim();
+            const qty = parseInt(document.getElementById('material-qty').value, 10);
+            if (!materialType || !qty || qty <= 0) { alert('Fill raw material fields'); return; }
+            try {
+                const res = await fetch(API_BASE + '/api/raw-material', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ materialType, spec, colour, sizeOrCount, quantity: qty }) });
+                if (!res.ok) throw new Error('Failed');
+                if (other) other.value = '';
+                document.getElementById('material-spec').value = '';
+                document.getElementById('material-colour').value = '';
+                document.getElementById('material-size').value = '';
+                document.getElementById('material-qty').value = '';
+                await loadRawMaterials();
+                alert('Raw material added');
+            } catch (err) { alert('Error: ' + err.message); }
+        }
+
+        async function loadRawMaterials() {
+            try {
+                const res = await fetch(API_BASE + '/api/raw-material/summary');
+                const items = await res.json();
+                const tbody = document.getElementById('raw-material-table');
+                tbody.innerHTML = '';
+                items.forEach(item => {
+                    const tr = document.createElement('tr');
+                    tr.setAttribute('data-totalqty', Number(item.totalQty || 0));
+                        const qtyVal = Number(item.totalQty || 0);
+                            const qtyDisplay = qtyVal <= 0 ? 0 : qtyVal;
+                            const qtyStyle = qtyVal <= 0 ? 'color:red;font-weight:bold;' : '';
+                            tr.innerHTML = `
+                                <td>${escapeHtml(item.materialType)}</td>
+                                <td>${escapeHtml(item.colour || '')}</td>
+                                <td>${escapeHtml(item.sizeOrCount || '')}</td>
+                                <td style="${qtyStyle}">${qtyDisplay}</td>
+                            `;
+                    tbody.appendChild(tr);
+                        });
+                            // adjust visibility of admin-only elements after update
+                            applyRoleVisibility();
+                            applyHighlights();
+            } catch (err) { console.error('Failed to load raw material summary', err); }
+        }
+
+        function showRawSubsection(subId) {
+            const sections = ['raw-available-section','raw-records-section','raw-usage-section','raw-add-section'];
+            sections.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
+            const toShow = document.getElementById(subId);
+            if (toShow) toShow.style.display = 'block';
+            // toggle active state on buttons
+            const btns = ['btn-raw-available','btn-raw-records','btn-raw-usage','btn-raw-add'];
+            btns.forEach(id => { const b = document.getElementById(id); if (b) b.classList.remove('active'); });
+            const activeBtn = document.getElementById('btn-' + subId.replace('-section',''));
+            if (activeBtn) activeBtn.classList.add('active');
+            // refresh appropriate data when switching
+            if (subId === 'raw-available-section') {
+                loadRawMaterials();
+            } else if (subId === 'raw-records-section') {
+                loadRawMaterialRecords();
+            } else if (subId === 'raw-usage-section') {
+                loadRawMaterialUsages();
+            } else if (subId === 'raw-add-section') {
+                loadRawMaterials(); // populates snapshot table too
+            }
+        }
+
+        // toggle 'Other' material inputs
+        function setupMaterialTypeToggles() {
+            const sel = document.getElementById('material-type');
+            const other = document.getElementById('other-material-type');
+            if (sel) sel.addEventListener('change', () => { other.style.display = (sel.value === 'Other') ? '' : 'none'; });
+            const sel2 = document.getElementById('use-material-type');
+            const other2 = document.getElementById('use-other-material-type');
+            if (sel2) sel2.addEventListener('change', () => { other2.style.display = (sel2.value === 'Other') ? '' : 'none'; });
+        }
+
+        // toggle custom date inputs for reports
+        function setupReportDateToggles() {
+            const dr = document.getElementById('date-range');
+            const s = document.getElementById('report-start');
+            const e = document.getElementById('report-end');
+            if (!dr) return;
+            dr.addEventListener('change', () => {
+                if (dr.value === 'custom') { s.style.display = ''; e.style.display = ''; }
+                else { s.style.display = 'none'; e.style.display = 'none'; }
+            });
+        }
+
+        async function loadRawMaterialRecords() {
+            try {
+                const res = await fetch(API_BASE + '/api/raw-material');
+                const items = await res.json();
+                const tbody = document.getElementById('raw-material-records');
+                tbody.innerHTML = '';
+                items.forEach(item => {
+                    const tr = document.createElement('tr');
+                    tr.setAttribute('data-id', item._id);
+                    tr.innerHTML = `
+                        <td>${new Date(item.createdAt).toLocaleString()}</td>
+                        <td>${escapeHtml(item.materialType)}</td>
+                        <td>${escapeHtml(item.spec || '')}</td>
+                        <td>${escapeHtml(item.colour || '')}</td>
+                        <td>${escapeHtml(item.sizeOrCount || '')}</td>
+                        <td>${item.quantity}</td>
+                        <td><button class="btn admin-only" onclick="removeRawMaterialRecord(this)">Delete</button></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+                    applyRoleVisibility();
+            } catch (err) { console.error('Failed to load raw material records', err); }
+        }
+
+        async function useRawMaterial() {
+            let materialType = (document.getElementById('use-material-type') && document.getElementById('use-material-type').value) || '';
+            const otherUse = document.getElementById('use-other-material-type');
+            if (materialType === 'Other') materialType = otherUse && otherUse.value.trim();
+            const colour = document.getElementById('use-material-colour').value.trim();
+            const sizeOrCount = document.getElementById('use-material-size').value.trim();
+            const qty = parseInt(document.getElementById('use-material-qty').value, 10);
+            if (!materialType || !qty || qty <= 0) { alert('Fill usage fields'); return; }
+            try {
+                // check availability in summary before posting usage
+                const summaryItem = await getRawSummaryItem(materialType, colour, sizeOrCount);
+                const available = summaryItem ? Number(summaryItem.totalQty || 0) : 0;
+                if (available <= 0) { alert('Raw material not available'); return; }
+                if (qty > available) { alert('Insufficient raw material. Available: ' + available); return; }
+
+                const res = await fetch(API_BASE + '/api/raw-material/use', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ materialType, colour, sizeOrCount, quantity: qty })
+                });
+                let payload = null;
+                try { payload = await res.json(); } catch (e) { /* ignore JSON parse errors */ }
+                if (!res.ok) {
+                    const msg = (payload && (payload.error || payload.message)) || `Server responded ${res.status}`;
+                    alert('Failed to record usage: ' + msg);
+                    return;
+                }
+                document.getElementById('use-material-colour').value = '';
+                document.getElementById('use-material-size').value = '';
+                document.getElementById('use-material-qty').value = '';
+                await loadRawMaterials();
+                await loadRawMaterialUsages();
+                await loadRawMaterialRecords();
+                alert('Usage recorded');
+            } catch (err) { alert('Error: ' + err.message); }
+        }
+
+        async function loadRawMaterialUsages() {
+            try {
+                const res = await fetch(API_BASE + '/api/raw-material/usage');
+                const items = await res.json();
+                const tbody = document.getElementById('raw-material-usages');
+                if (!tbody) return;
+                tbody.innerHTML = '';
+                items.forEach(item => {
+                    const tr = document.createElement('tr');
+                    tr.setAttribute('data-id', item._id);
+                    tr.innerHTML = `
+                        <td>${new Date(item.createdAt).toLocaleString()}</td>
+                        <td>${escapeHtml(item.materialType)}</td>
+                        <td>${escapeHtml(item.spec || '')}</td>
+                        <td>${escapeHtml(item.colour || '')}</td>
+                        <td>${escapeHtml(item.sizeOrCount || '')}</td>
+                        <td>${item.quantity}</td>
+                        <td><button class="btn admin-only" onclick="removeRawMaterialUsage(this)">Delete</button></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+                    applyRoleVisibility();
+            } catch (err) { console.error('Failed to load usages', err); }
+        }
+
+            function applyHighlights(fromUserAction) {
+                try {
+                    const thresholdInput = document.getElementById('highlight-threshold');
+                    const zeroOnly = document.getElementById('highlight-zero-only');
+                    const threshold = thresholdInput ? Number(thresholdInput.value || 0) : 0;
+                    const zeroOnlyChecked = zeroOnly ? zeroOnly.checked : false;
+
+                    // Stocks
+                    const stockRows = document.querySelectorAll('#current-stock tr');
+                    stockRows.forEach(r => {
+                        const q = Number(r.getAttribute('data-qty') || 0);
+                        r.classList.remove('highlight-row');
+                        if (zeroOnlyChecked) {
+                            if (q <= 0) r.classList.add('highlight-row');
+                        } else {
+                            if (q <= threshold) r.classList.add('highlight-row');
+                        }
+                    });
+
+                    // Raw materials
+                    const rawRows = document.querySelectorAll('#raw-material-table tr');
+                    rawRows.forEach(r => {
+                        const q = Number(r.getAttribute('data-totalqty') || 0);
+                        r.classList.remove('highlight-row');
+                        if (zeroOnlyChecked) {
+                            if (q <= 0) r.classList.add('highlight-row');
+                        } else {
+                            if (q <= threshold) r.classList.add('highlight-row');
+                        }
+                    });
+                    if (fromUserAction) alert('Highlight applied');
+                } catch (e) { console.error('applyHighlights failed', e); }
+            }
+
+        // Users management (admin)
+        async function loadUsers() {
+            try {
+                const res = await fetch(API_BASE + '/api/users');
+                const items = await res.json();
+                const tbody = document.getElementById('users-table');
+                if (!tbody) return;
+                tbody.innerHTML = '';
+                items.forEach(u => {
+                    const tr = document.createElement('tr');
+                    tr.setAttribute('data-id', u._id);
+                    tr.innerHTML = `
+                        <td>${escapeHtml(u.username)}</td>
+                        <td>${escapeHtml(u.role)}</td>
+                        <td>${new Date(u.createdAt).toLocaleString()}</td>
+                        <td><button class="btn admin-only" onclick="deleteUser(this)">Delete</button></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+                applyRoleVisibility();
+            } catch (err) { console.error('Failed to load users', err); }
+        }
+
+        async function createUser() {
+            const username = (document.getElementById('new-user-username').value||'').trim();
+            const password = (document.getElementById('new-user-password').value||'').trim();
+            const role = (document.getElementById('new-user-role').value||'user');
+            if (!username || !password) { alert('Enter username and password'); return; }
+            try {
+                // require admin confirmation: prompt admin for their password to send to server for verification
+                const creator = sessionStorage.getItem('username');
+                if (!creator) { alert('Creator not known. Please login as admin.'); return; }
+                const creatorPwd = prompt('Enter your admin password to confirm creating a new user:');
+                if (!creatorPwd) { alert('Creation cancelled'); return; }
+                const res = await fetch(API_BASE + '/api/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password, role, creatorUsername: creator, creatorPassword: creatorPwd }) });
+                if (res.status === 409) { alert('Username already exists'); return; }
+                if (!res.ok) throw new Error('Failed to create');
+                document.getElementById('new-user-username').value = '';
+                document.getElementById('new-user-password').value = '';
+                await loadUsers();
+                alert('User created');
+            } catch (err) { alert('Error: ' + err.message); }
+        }
+
+        async function deleteUser(btn) {
+            const tr = btn.closest('tr');
+            const id = tr && tr.getAttribute('data-id');
+            if (!id) return; if (!confirm('Delete this user?')) return;
+            try {
+                const res = await fetch(API_BASE + '/api/users/' + id, { method: 'DELETE' });
+                if (!res.ok) throw new Error('Delete failed');
+                await loadUsers();
+            } catch (err) { alert('Error deleting user: ' + err.message); }
+        }
+
+        async function removeSale(btn) {
+            const tr = btn.closest('tr');
+            const id = tr && tr.getAttribute('data-id');
+            if (!id) return;
+            if (!confirm('Delete this sale record?')) return;
+            try {
+                const apiUrl = (location.protocol === 'file:') ? `http://localhost:3000/api/sales/${id}` : `/api/sales/${id}`;
+                const res = await fetch(apiUrl, { method: 'DELETE' });
+                if (!res.ok) throw new Error('Delete failed');
+                await loadSales();
+                await loadStocks();
+            } catch (err) { alert('Error deleting sale: ' + err.message); }
+        }
+
+        async function removeRawMaterialRecord(btn) {
+            const tr = btn.closest('tr');
+            const id = tr && tr.getAttribute('data-id');
+            if (!id) return;
+            if (!confirm('Delete this procurement record?')) return;
+            try {
+                const apiUrl = (location.protocol === 'file:') ? `http://localhost:3000/api/raw-material/${id}` : `/api/raw-material/${id}`;
+                const res = await fetch(apiUrl, { method: 'DELETE' });
+                if (!res.ok) throw new Error('Delete failed');
+                await loadRawMaterialRecords();
+                await loadRawMaterials();
+            } catch (err) { alert('Error deleting record: ' + err.message); }
+        }
+
+        async function removeRawMaterialUsage(btn) {
+            const tr = btn.closest('tr');
+            const id = tr && tr.getAttribute('data-id');
+            if (!id) return;
+            if (!confirm('Delete this usage record?')) return;
+            try {
+                const apiUrl = (location.protocol === 'file:') ? `http://localhost:3000/api/raw-material/usage/${id}` : `/api/raw-material/usage/${id}`;
+                const res = await fetch(apiUrl, { method: 'DELETE' });
+                if (!res.ok) throw new Error('Delete failed');
+                await loadRawMaterialUsages();
+                await loadRawMaterials();
+            } catch (err) { alert('Error deleting usage: ' + err.message); }
+        }
+
+        async function generateReport() {
+            const dateRange = document.getElementById('date-range').value;
+            const type = document.getElementById('report-type').value;
+            let qs = '';
+            if (dateRange === 'custom') {
+                const s = document.getElementById('report-start').value;
+                const e = document.getElementById('report-end').value;
+                if (!s || !e) { alert('Select start and end dates'); return; }
+                qs = `?start=${encodeURIComponent(s)}&end=${encodeURIComponent(e)}`;
+            } else {
+                qs = '?range=' + encodeURIComponent(dateRange);
+            }
+            const container = document.getElementById('report-content');
+            container.innerHTML = '';
+            try {
+                if (type === 'Sales Report') {
+                    const res = await fetch(API_BASE + '/api/sales/report' + qs);
+                    const data = await res.json();
+                    if (!Array.isArray(data)) { container.innerText = 'No data'; return; }
+                    let html = '<h3>Sales Report (' + dateRange + ')</h3>';
+                    html += '<table><thead><tr><th>Model</th><th>Colour</th><th>Size</th><th>Total Sold</th></tr></thead><tbody>';
+                    data.forEach(r => { html += `<tr><td>${escapeHtml(r.model)}</td><td>${escapeHtml(r.colour)}</td><td>${escapeHtml(r.size)}</td><td>${r.totalSold}</td></tr>`; });
+                    html += '</tbody></table>';
+                    container.innerHTML = html;
+                } else if (type === 'Stock Summary') {
+                    // Show current stock and original stock additions
+                    const [resCur, resOrig] = await Promise.all([
+                        fetch(API_BASE + '/api/stock'),
+                        fetch(API_BASE + '/api/stock/original')
+                    ]);
+                    const currentStock = await resCur.json();
+                    const originalStock = await resOrig.json();
+                    
+                    if (!Array.isArray(currentStock)) { container.innerText = 'No stock data available'; return; }
+                    
+                    let html = '<h3>Stock Report - Current vs Original Stock</h3>';
+                    
+                    // Current Stock (after sales)
+                    html += '<h4>Current Stock (Available Now - After Sales)</h4>';
+                    html += '<table><thead><tr><th>Model</th><th>Colour</th><th>Size</th><th>Current Qty</th></tr></thead><tbody>';
+                    const stockMap = new Map();
+                    currentStock.forEach(item => {
+                        const key = `${item.model}|${item.colour}|${item.size}`;
+                        const existing = stockMap.get(key) || { model: item.model, colour: item.colour, size: item.size, totalQty: 0 };
+                        existing.totalQty += Number(item.quantity || 0);
+                        stockMap.set(key, existing);
+                    });
+                    for (const item of stockMap.values()) {
+                        const qtyStyle = item.totalQty <= 0 ? 'color:red;font-weight:bold;' : '';
+                        html += `<tr><td>${escapeHtml(item.model)}</td><td>${escapeHtml(item.colour)}</td><td>${escapeHtml(item.size)}</td><td style="${qtyStyle}">${item.totalQty}</td></tr>`;
+                    }
+                    html += '</tbody></table>';
+                    
+                    // Original Stock Additions (before sales)
+                    html += '<h4>Original Stock Added (Before Sales)</h4>';
+                    html += '<table><thead><tr><th>Date Added</th><th>Model</th><th>Colour</th><th>Size</th><th>Specification</th><th>Quantity Added</th></tr></thead><tbody>';
+                    if (Array.isArray(originalStock)) {
+                        originalStock.forEach(r => {
+                            html += `<tr><td>${new Date(r.createdAt).toLocaleString()}</td><td>${escapeHtml(r.model)}</td><td>${escapeHtml(r.colour)}</td><td>${escapeHtml(r.size)}</td><td>${escapeHtml(r.spec || '')}</td><td>${r.quantity}</td></tr>`;
+                        });
+                    }
+                    html += '</tbody></table>';
+                    container.innerHTML = html;
+                } else if (type === 'Raw Material Report') {
+                    const res = await fetch(API_BASE + '/api/raw-material/report' + qs);
+                    const data = await res.json();
+                    if (!Array.isArray(data)) { container.innerText = 'No data'; return; }
+                    let html = '<h3>Raw Material Report (' + dateRange + ')</h3>';
+                    html += '<table><thead><tr><th>Material Type</th><th>Total Qty</th></tr></thead><tbody>';
+                    data.forEach(r => { html += `<tr><td>${escapeHtml(r.materialType)}</td><td>${r.totalQty}</td></tr>`; });
+                    html += '</tbody></table>';
+                    container.innerHTML = html;
+                } else {
+                    container.innerText = 'Unknown report type';
+                }
+            } catch (err) { console.error(err); alert('Failed to generate report'); }
+        }
+        function downloadExcel() {
+            const type = document.getElementById('report-type').value;
+            if (type === 'Sales Report') window.location.href = API_BASE + '/api/sales/export';
+            else if (type === 'Raw Material Report') window.location.href = API_BASE + '/api/raw-material/export';
+            else window.location.href = API_BASE + '/api/stock/export';
+        }
+
+        
+
+        async function loadSales() {
+            try {
+                const res = await fetch(API_BASE + '/api/sales');
+                const items = await res.json();
+                const tbody = document.getElementById('sales-table');
+                tbody.innerHTML = '';
+                items.forEach(item => {
+                    const tr = document.createElement('tr');
+                    tr.setAttribute('data-id', item._id);
+                    tr.innerHTML = `
+                        <td>${new Date(item.createdAt).toLocaleString()}</td>
+                        <td>${escapeHtml(item.model)}</td>
+                        <td>${escapeHtml(item.colour)}</td>
+                        <td>${escapeHtml(item.size)}</td>
+                        <td>${escapeHtml(item.spec || '')}</td>
+                        <td>${item.quantitySold}</td>
+                        <td><button class="btn admin-only" onclick="removeSale(this)">Delete</button></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+                    applyRoleVisibility();
+            } catch (err) { console.error('Failed to load sales', err); }
+        }
+
+        async function loadStocks() {
+            try {
+                const res = await fetch(API_BASE + '/api/stock');
+                const items = await res.json();
+                const tbody = document.getElementById('current-stock');
+                tbody.innerHTML = '';
+                items.forEach(item => {
+                    const tr = document.createElement('tr');
+                    tr.setAttribute('data-id', item._id);
+                    tr.setAttribute('data-qty', Number(item.quantity || 0));
+                    const qv = Number(item.quantity || 0);
+                    const qdisplay = qv <= 0 ? 0 : qv;
+                    const qstyle = qv <= 0 ? 'color:red;font-weight:bold;' : '';
+                    tr.innerHTML = `
+                        <td>${escapeHtml(item.model)}</td>
+                        <td>${escapeHtml(item.colour)}</td>
+                        <td>${escapeHtml(item.size)}</td>
+                        <td>${escapeHtml(item.spec || '')}</td>
+                        <td style="${qstyle}">${qdisplay}</td>
+                        <td>
+                            <button class="btn admin-only" onclick="editStock(this)">Edit</button>
+                            <button class="btn admin-only" onclick="removeRow(this)">Remove</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+                    applyRoleVisibility();
+                    applyHighlights();
+            } catch (err) {
+                console.error('Failed to load stocks', err);
+            }
+        }
+
+        async function editStock(btn) {
+            const tr = btn.closest('tr');
+            const id = tr && tr.getAttribute('data-id');
+            if (!id) return;
+            // fetch current item from server to avoid DOM parsing issues
+            try {
+                const resGet = await fetch(API_BASE + '/api/stock/' + id);
+                if (!resGet.ok) throw new Error('Failed to fetch stock item');
+                const cur = await resGet.json();
+                const currentQty = Number(cur.quantity || 0);
+                const newQtyStr = prompt('Enter new quantity (use 0 for none):', String(currentQty));
+                if (newQtyStr === null) return;
+                const newQty = parseInt(newQtyStr, 10);
+                if (isNaN(newQty) || newQty < 0) { alert('Invalid quantity'); return; }
+                const newSpec = prompt('Enter specification/notes (leave empty to keep):', (cur.spec || '')) || '';
+                const res = await fetch(API_BASE + '/api/stock/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quantity: newQty, spec: newSpec }) });
+                if (!res.ok) {
+                    const txt = await res.text().catch(()=>null);
+                    throw new Error(txt || 'Failed to update');
+                }
+                await loadStocks();
+            } catch (err) { alert('Error updating stock: ' + err.message); }
+        }
+
+        function logout() {
+            sessionStorage.removeItem('role');
+            sessionStorage.removeItem('username');
+            window.location.href = 'idpassword.html';
+        }
+
+        window.addEventListener('DOMContentLoaded', function () {
+            // ensure the user is authenticated; otherwise send to login
+            ensureLoggedIn();
+            showStockSubsection('current-stock-section');
+            showSalesSubsection('sale-history-section');
+            loadStocks();
+            loadSales();
+            loadRawMaterials();
+            loadRawMaterialRecords();
+            loadRawMaterialUsages();
+            setupMaterialTypeToggles();
+            setupReportDateToggles();
+            loadUsers();
+            applyRoleVisibility();
+        });
+    </script>
+</body>
+</html>
