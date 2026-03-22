@@ -177,7 +177,8 @@
                 <button id="btn-raw-available" class="btn sub-btn" onclick="showRawSubsection('raw-available-section')">Available Materials</button>
                 <button id="btn-raw-records" class="btn sub-btn" onclick="showRawSubsection('raw-records-section')">Procurement Records</button>
                 <button id="btn-raw-usage" class="btn sub-btn" onclick="showRawSubsection('raw-usage-section')">Usage Records</button>
-                <button id="btn-raw-add" class="btn sub-btn" onclick="showRawSubsection('raw-add-section')">Add / Use Material</button>
+                <button id="btn-raw-add" class="btn sub-btn" onclick="showRawSubsection('raw-add-section')">Add Material</button>
+                <button id="btn-raw-use" class="btn sub-btn" onclick="showRawSubsection('raw-use-section')">Use Material</button>
             </div>
 
             <div id="raw-available-section">
@@ -232,27 +233,26 @@
             </div>
 
             <div id="raw-add-section" style="display:none; margin-top:20px;">
-                <h3 style="margin-top: 20px;">Add Raw Material</h3>
-                
-                    <div class="form-group">
-                        <label>Material Type:</label>
-                        <select id="material-type">
-                            <option>Bottom Sheet</option>
-                            <option>Hard Sheet (12mm, 20mm, 6mm, 10mm)</option>
-                            <option>MCP - 1st Quality</option>
-                            <option>MCP - 2nd Quality</option>
-                            <option>Eva Sheet (2mm, 3mm)</option>
-                            <option>Rexine & Leather (meters)</option>
-                            <option>Canvas & Gada (meters)</option>
-                            <option>Glue</option>
-                            <option>Latex Rubber Milk</option>
-                            <option>Sewing Thread</option>
-                            <option value="Other">Other</option>
-                        </select>
-                        <input id="other-material-type" placeholder="Type material type" style="display:none;margin-top:8px;" />
-                    </div>
+                <h3>Add Raw Material</h3>
                 <div class="form-group">
-                    <label>Specification/Colour:</label>
+                    <label>Material Type:</label>
+                    <select id="material-type">
+                        <option>Bottom Sheet</option>
+                        <option>Hard Sheet (12mm, 20mm, 6mm, 10mm)</option>
+                        <option>MCP - 1st Quality</option>
+                        <option>MCP - 2nd Quality</option>
+                        <option>Eva Sheet (2mm, 3mm)</option>
+                        <option>Rexine & Leather (meters)</option>
+                        <option>Canvas & Gada (meters)</option>
+                        <option>Glue</option>
+                        <option>Latex Rubber Milk</option>
+                        <option>Sewing Thread</option>
+                        <option value="Other">Other</option>
+                    </select>
+                    <input id="other-material-type" placeholder="Type material type" style="display:none;margin-top:8px;" />
+                </div>
+                <div class="form-group">
+                    <label>Specification:</label>
                     <input type="text" id="material-spec" placeholder="Specification (notes)">
                 </div>
                 <div class="form-group">
@@ -268,26 +268,27 @@
                     <input type="number" id="material-qty" placeholder="Quantity">
                 </div>
                 <button class="btn" onclick="addRawMaterial()">Add Material</button>
-                <hr style="margin:20px 0;">
-                <h4>Use Material</h4>
-                
-                    <div class="form-group">
-                        <label>Material Type:</label>
-                        <select id="use-material-type">
-                            <option>Bottom Sheet</option>
-                            <option>Hard Sheet (12mm, 20mm, 6mm, 10mm)</option>
-                            <option>MCP - 1st Quality</option>
-                            <option>MCP - 2nd Quality</option>
-                            <option>Eva Sheet (2mm, 3mm)</option>
-                            <option>Rexine & Leather (meters)</option>
-                            <option>Canvas & Gada (meters)</option>
-                            <option>Glue</option>
-                            <option>Latex Rubber Milk</option>
-                            <option>Sewing Thread</option>
-                            <option value="Other">Other</option>
-                        </select>
-                        <input id="use-other-material-type" placeholder="Type material type" style="display:none;margin-top:8px;" />
-                    </div>
+            </div>
+
+            <div id="raw-use-section" style="display:none; margin-top:20px;">
+                <h3>Use Material</h3>
+                <div class="form-group">
+                    <label>Material Type:</label>
+                    <select id="use-material-type">
+                        <option>Bottom Sheet</option>
+                        <option>Hard Sheet (12mm, 20mm, 6mm, 10mm)</option>
+                        <option>MCP - 1st Quality</option>
+                        <option>MCP - 2nd Quality</option>
+                        <option>Eva Sheet (2mm, 3mm)</option>
+                        <option>Rexine & Leather (meters)</option>
+                        <option>Canvas & Gada (meters)</option>
+                        <option>Glue</option>
+                        <option>Latex Rubber Milk</option>
+                        <option>Sewing Thread</option>
+                        <option value="Other">Other</option>
+                    </select>
+                    <input id="use-other-material-type" placeholder="Type material type" style="display:none;margin-top:8px;" />
+                </div>
                 <div class="form-group">
                     <label>Colour:</label>
                     <input type="text" id="use-material-colour" placeholder="Colour">
@@ -370,12 +371,20 @@
         function getRole() { return sessionStorage.getItem('role') || null; }
         function applyRoleVisibility() {
             const role = getRole();
+            // admin-only elements
             document.querySelectorAll('.admin-only').forEach(el => {
                 el.style.display = (role === 'admin') ? '' : 'none';
+            });
+            // branch-only elements (visible to admin + branch)
+            document.querySelectorAll('.branch-only').forEach(el => {
+                el.style.display = (role === 'admin' || role === 'branch') ? '' : 'none';
             });
             // Raw material tab visible to admin and branch only
             const rawNav = document.getElementById('nav-raw-material');
             if (rawNav) rawNav.style.display = (role === 'admin' || role === 'branch') ? '' : 'none';
+            // Users nav only for admin
+            const usersNav = document.querySelector('.btn.admin-only[onclick="showSection(\'users\')"]');
+
             const user = sessionStorage.getItem('username');
             const header = document.querySelector('.header');
             if (header) {
@@ -416,6 +425,8 @@
             } catch (e) { console.error('getRawSummaryItem failed', e); return null; }
         }
         function showSection(sectionId) {
+            if (sectionId === 'users' && getRole() !== 'admin') { alert('Access denied'); return; }
+            if (sectionId === 'raw-material' && getRole() === 'user') { alert('Access denied'); return; }
             document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
             document.getElementById(sectionId).classList.add('active');
         }
@@ -580,25 +591,17 @@
         }
 
         function showRawSubsection(subId) {
-            const sections = ['raw-available-section','raw-records-section','raw-usage-section','raw-add-section'];
+            const sections = ['raw-available-section','raw-records-section','raw-usage-section','raw-add-section','raw-use-section'];
             sections.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
             const toShow = document.getElementById(subId);
             if (toShow) toShow.style.display = 'block';
-            // toggle active state on buttons
-            const btns = ['btn-raw-available','btn-raw-records','btn-raw-usage','btn-raw-add'];
+            const btns = ['btn-raw-available','btn-raw-records','btn-raw-usage','btn-raw-add','btn-raw-use'];
             btns.forEach(id => { const b = document.getElementById(id); if (b) b.classList.remove('active'); });
             const activeBtn = document.getElementById('btn-' + subId.replace('-section',''));
             if (activeBtn) activeBtn.classList.add('active');
-            // refresh appropriate data when switching
-            if (subId === 'raw-available-section') {
-                loadRawMaterials();
-            } else if (subId === 'raw-records-section') {
-                loadRawMaterialRecords();
-            } else if (subId === 'raw-usage-section') {
-                loadRawMaterialUsages();
-            } else if (subId === 'raw-add-section') {
-                loadRawMaterials(); // populates snapshot table too
-            }
+            if (subId === 'raw-available-section') loadRawMaterials();
+            else if (subId === 'raw-records-section') loadRawMaterialRecords();
+            else if (subId === 'raw-usage-section') loadRawMaterialUsages();
         }
 
         // toggle 'Other' material inputs

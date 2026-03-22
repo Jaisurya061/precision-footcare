@@ -137,7 +137,7 @@ app.get('/api/stock/additions-report', async (req, res) => {
   } catch { res.status(500).json({ error: 'Failed to generate stock additions report' }); }
 });
 app.get('/api/stock/:id', async (req, res) => { try { const item = await Stock.findById(req.params.id); if (!item) return res.status(404).json({ error: 'Stock not found' }); res.json(item); } catch { res.status(500).json({ error: 'Failed to fetch stock' }); } });
-app.post('/api/stock', async (req, res) => { try { const { model, colour, size, quantity, spec } = req.body; if (!model || !colour || !size || !quantity) return res.status(400).json({ error: 'Missing fields' }); const item = new Stock({ model, colour, size, spec, quantity }); await item.save(); res.status(201).json(item); } catch { res.status(500).json({ error: 'Failed to add stock' }); } });
+app.post('/api/stock', async (req, res) => { try { const { model, colour, size, quantity, spec } = req.body; if (!model || !colour || !size || !quantity) return res.status(400).json({ error: 'Missing fields' }); const colourNorm = colour.trim().toLowerCase(); const item = await Stock.findOneAndUpdate({ model, colour: { $regex: new RegExp(`^${colourNorm}$`, 'i') }, size }, { $inc: { quantity: Number(quantity) }, $setOnInsert: { colour: colourNorm, spec: spec || '', createdAt: new Date() } }, { new: true, upsert: true }); res.status(201).json(item); } catch { res.status(500).json({ error: 'Failed to add stock' }); } });
 app.put('/api/stock/:id', async (req, res) => { try { const { quantity, spec } = req.body || {}; const update = {}; if (typeof quantity !== 'undefined') update.quantity = Number(quantity) || 0; if (typeof spec !== 'undefined') update.spec = spec; const updated = await Stock.findByIdAndUpdate(req.params.id, update, { new: true }); if (!updated) return res.status(404).json({ error: 'Stock not found' }); res.json(updated); } catch { res.status(500).json({ error: 'Failed to update stock' }); } });
 app.delete('/api/stock/:id', async (req, res) => { try { const deleted = await Stock.findByIdAndDelete(req.params.id); if (!deleted) return res.status(404).json({ error: 'Not found' }); res.json({ success: true }); } catch { res.status(500).json({ error: 'Failed to delete stock' }); } });
 
@@ -175,9 +175,10 @@ app.post('/api/sales', async (req, res) => {
     const item = new Sale({ model, colour, size, spec, quantitySold }); await item.save();
     try {
       const qtyToDec = Math.abs(Number(quantitySold) || 0);
-      const existing = await Stock.findOne({ model, colour, size });
+      const colourNorm = (colour || '').trim().toLowerCase();
+      const existing = await Stock.findOne({ model, colour: { $regex: new RegExp(`^${colourNorm}$`, 'i') }, size });
       if (existing) { existing.quantity = (Number(existing.quantity) || 0) - qtyToDec; await existing.save(); }
-      else { await new Stock({ model, colour, size, spec: spec || '', quantity: -qtyToDec }).save(); }
+      else { await new Stock({ model, colour: colourNorm, size, spec: spec || '', quantity: -qtyToDec }).save(); }
     } catch (e) { console.error('Failed to update stock after sale:', e); }
     res.status(201).json(item);
   } catch { res.status(500).json({ error: 'Failed to add sale' }); }
@@ -261,7 +262,7 @@ app.post('/api/users', async (req, res) => {
     const totalUsers = await User.countDocuments();
     if (totalUsers === 0) {
       const hash = await bcrypt.hash(password, 10);
-      const user = new User({ username, password: hash, role: (role === 'admin' || role === 'branch') ? role : 'admin' });
+      const user = new User({ username, password: hash, role: ['admin', 'user', 'branch'].includes(role) ? role : 'admin' });
       await user.save(); return res.status(201).json({ _id: user._id, username: user.username, role: user.role, createdAt: user.createdAt });
     }
     if (!creatorUsername || !creatorPassword) return res.status(403).json({ error: 'Creator credentials required' });
