@@ -145,27 +145,20 @@
 
             <div id="sale-record-section" style="display:none; margin-top:20px;">
                 <h3>Record Sale</h3>
-                <div class="form-group">
-                    <label>Model:</label>
-                    <input type="text" id="sale-model" placeholder="Model name">
-                </div>
-                <div class="form-group">
-                    <label>Colour:</label>
-                    <input type="text" id="sale-colour" placeholder="Colour">
-                </div>
-                <div class="form-group">
-                    <label>Size:</label>
-                    <input type="text" id="sale-size" placeholder="Size">
-                </div>
-                <div class="form-group">
-                    <label>Specification:</label>
-                    <input type="text" id="sale-spec" placeholder="Specification / notes">
-                </div>
-                <div class="form-group">
-                    <label>Quantity:</label>
-                    <input type="number" id="sale-quantity" placeholder="Quantity">
-                </div>
-                <button class="btn" onclick="recordSale()">Record Sale</button>
+                <table id="sale-stock-table">
+                    <thead>
+                        <tr>
+                            <th>Model</th>
+                            <th>Colour</th>
+                            <th>Size</th>
+                            <th>Specification</th>
+                            <th>Available</th>
+                            <th>Qty to Sell</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sale-stock-body"></tbody>
+                </table>
             </div>
         </div>
 
@@ -450,13 +443,12 @@
             document.getElementById('sale-record-section').style.display = 'none';
             const el = document.getElementById(subId);
             if (el) el.style.display = 'block';
-            // toggle active state on buttons
             const btnHist = document.getElementById('btn-sale-history');
             const btnRec = document.getElementById('btn-sale-record');
             if (btnHist) btnHist.classList.remove('active');
             if (btnRec) btnRec.classList.remove('active');
             if (subId === 'sale-history-section' && btnHist) btnHist.classList.add('active');
-            if (subId === 'sale-record-section' && btnRec) btnRec.classList.add('active');
+            if (subId === 'sale-record-section' && btnRec) { btnRec.classList.add('active'); loadSaleStockTable(); }
         }
 
         async function addStock() {
@@ -512,34 +504,50 @@
             });
         }
 
-        function recordSale() { alert('Sale recorded!'); }
-        async function recordSale() {
-            const model = document.getElementById('sale-model').value.trim();
-            const colour = document.getElementById('sale-colour').value.trim();
-            const size = document.getElementById('sale-size').value.trim();
-            const spec = document.getElementById('sale-spec').value.trim();
-            const qty = parseInt(document.getElementById('sale-quantity').value, 10);
-            if (!model || !colour || !size || !qty || qty <= 0) { alert('Fill sale fields'); return; }
+        async function recordSaleRow(btn, id, model, colour, size, spec, available) {
+            const tr = btn.closest('tr');
+            const qtyInput = tr.querySelector('.sale-qty-input');
+            const qty = parseInt(qtyInput.value, 10);
+            if (!qty || qty <= 0) { alert('Enter a valid quantity'); return; }
+            if (qty > available) { alert('Insufficient stock. Available: ' + available); return; }
             try {
-                const stockItem = await getStockItem(model, colour, size);
-                if (!stockItem) { alert('Not available in current stock'); return; }
-                if ((stockItem.quantity || 0) <= 0) { alert('Not available in current stock'); return; }
-                if (qty > stockItem.quantity) { alert('Insufficient stock. Available: ' + stockItem.quantity); return; }
-
                 const res = await fetch(API_BASE + '/api/sales', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model, colour, size, spec, quantitySold: qty }) });
-                if (!res.ok) {
-                    const txt = await res.text().catch(()=>null);
-                    throw new Error(txt || 'Failed to record sale');
-                }
-                document.getElementById('sale-model').value = '';
-                document.getElementById('sale-colour').value = '';
-                document.getElementById('sale-size').value = '';
-                document.getElementById('sale-spec').value = '';
-                document.getElementById('sale-quantity').value = '';
+                if (!res.ok) { const txt = await res.text().catch(()=>null); throw new Error(txt || 'Failed'); }
                 await loadSales();
                 await loadStocks();
+                await loadSaleStockTable();
                 alert('Sale recorded!');
             } catch (err) { alert('Error: ' + err.message); }
+        }
+
+        async function loadSaleStockTable() {
+            try {
+                const res = await fetch(API_BASE + '/api/stock');
+                const items = await res.json();
+                const tbody = document.getElementById('sale-stock-body');
+                if (!tbody) return;
+                tbody.innerHTML = '';
+                items.forEach(item => {
+                    const qv = Number(item.quantity || 0);
+                    const qstyle = qv <= 0 ? 'color:red;font-weight:bold;' : '';
+                    const tr = document.createElement('tr');
+                    const id = escapeHtml(item._id);
+                    const model = escapeHtml(item.model);
+                    const colour = escapeHtml(item.colour);
+                    const size = escapeHtml(item.size);
+                    const spec = escapeHtml(item.spec || '');
+                    tr.innerHTML = `
+                        <td>${model}</td>
+                        <td>${colour}</td>
+                        <td>${size}</td>
+                        <td>${spec}</td>
+                        <td style="${qstyle}">${qv}</td>
+                        <td><input class="sale-qty-input" type="number" min="1" max="${qv}" style="width:70px;padding:6px;border:2px solid #e9ecef;border-radius:6px;" ${qv <= 0 ? 'disabled' : ''} /></td>
+                        <td><button class="btn" style="padding:8px 14px;font-size:13px;" ${qv <= 0 ? 'disabled' : ''} onclick="recordSaleRow(this,'${id}','${item.model}','${item.colour}','${item.size}','${item.spec || ''}',${qv})">Sell</button></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) { console.error('Failed to load sale stock table', err); }
         }
 
         async function addRawMaterial() {
