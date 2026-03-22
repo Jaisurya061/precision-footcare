@@ -74,7 +74,10 @@
 
             <!-- Current Stock Subsection -->
             <div id="current-stock-section">
-                <h3>Current Stock</h3>
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+                    <h3 style="margin:0;">Current Stock</h3>
+                    <input id="stock-search" type="text" placeholder="Search by model..." style="width:220px;padding:8px 12px;border:2px solid #e9ecef;border-radius:8px;font-size:14px;" oninput="filterStockTable()" />
+                </div>
                 <table>
                     <thead>
                         <tr>
@@ -126,7 +129,10 @@
             </div>
 
             <div id="sale-history-section">
-                <h3>Sale History</h3>
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+                    <h3 style="margin:0;">Sale History</h3>
+                    <input id="sale-search" type="text" placeholder="Search by model..." style="width:220px;padding:8px 12px;border:2px solid #e9ecef;border-radius:8px;font-size:14px;" oninput="filterSaleHistory()" />
+                </div>
                 <table>
                     <thead>
                         <tr>
@@ -175,7 +181,10 @@
             </div>
 
             <div id="raw-available-section">
-                <h3>Current Available Materials</h3>
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+                    <h3 style="margin:0;">Current Available Materials</h3>
+                    <input id="raw-available-search" type="text" placeholder="Search by material..." style="width:220px;padding:8px 12px;border:2px solid #e9ecef;border-radius:8px;font-size:14px;" oninput="filterRawTable('raw-material-table', 'raw-available-search', 0)" />
+                </div>
                 <table>
                     <thead>
                         <tr>
@@ -190,7 +199,10 @@
             </div>
 
             <div id="raw-records-section" style="display:none; margin-top:20px;">
-                <h3>Procurement Records</h3>
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+                    <h3 style="margin:0;">Procurement Records</h3>
+                    <input id="raw-records-search" type="text" placeholder="Search by material..." style="width:220px;padding:8px 12px;border:2px solid #e9ecef;border-radius:8px;font-size:14px;" oninput="filterRawTable('raw-material-records', 'raw-records-search', 1)" />
+                </div>
                 <table>
                     <thead>
                         <tr>
@@ -208,7 +220,10 @@
             </div>
 
             <div id="raw-usage-section" style="display:none; margin-top:20px;">
-                <h3>Usage Records</h3>
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+                    <h3 style="margin:0;">Usage Records</h3>
+                    <input id="raw-usage-search" type="text" placeholder="Search by material..." style="width:220px;padding:8px 12px;border:2px solid #e9ecef;border-radius:8px;font-size:14px;" oninput="filterRawTable('raw-material-usages', 'raw-usage-search', 1)" />
+                </div>
                 <table>
                     <thead>
                         <tr>
@@ -1022,6 +1037,27 @@
             sessionStorage.removeItem('role');
             sessionStorage.removeItem('username');
             window.location.href = 'idpassword.html';
+        }
+
+        function filterRawTable(tbodyId, inputId, colIndex) {
+            const q = (document.getElementById(inputId).value || '').trim().toLowerCase();
+            document.querySelectorAll('#' + tbodyId + ' tr').forEach(tr => {
+                tr.style.display = (!q || (tr.cells[colIndex] && tr.cells[colIndex].textContent.toLowerCase().includes(q))) ? '' : 'none';
+            });
+        }
+
+        function filterStockTable() {
+            const q = (document.getElementById('stock-search').value || '').trim().toLowerCase();
+            document.querySelectorAll('#current-stock tr').forEach(tr => {
+                tr.style.display = (!q || (tr.cells[0] && tr.cells[0].textContent.toLowerCase().includes(q))) ? '' : 'none';
+            });
+        }
+
+        function filterSaleHistory() {
+            const q = (document.getElementById('sale-search').value || '').trim().toLowerCase();
+            document.querySelectorAll('#sales-table tr').forEach(tr => {
+                tr.style.display = (!q || (tr.cells[1] && tr.cells[1].textContent.toLowerCase().includes(q))) ? '' : 'none';
+            });
         }
 
         window.addEventListener('DOMContentLoaded', function () {
