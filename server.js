@@ -120,8 +120,14 @@ app.post('/api/stock', async (req, res) => {
     if (!model || !colour || !size || !quantity) {
       return res.status(400).json({ error: 'Missing fields' });
     }
-    const item = new Stock({ model, colour, size, spec, quantity });
-    await item.save();
+    const modelNorm = model.trim().toUpperCase();
+    const colourNorm = colour.trim().toLowerCase();
+    const specNorm = (spec || '').trim().toLowerCase();
+    const item = await Stock.findOneAndUpdate(
+      { model: modelNorm, colour: { $regex: new RegExp(`^${colourNorm}$`, 'i') }, size, spec: specNorm },
+      { $inc: { quantity: Number(quantity) }, $setOnInsert: { colour: colourNorm, createdAt: new Date() } },
+      { new: true, upsert: true }
+    );
     res.status(201).json(item);
   } catch (err) {
     res.status(500).json({ error: 'Failed to add stock' });
@@ -308,13 +314,15 @@ app.post('/api/sales', async (req, res) => {
     // decrement stock for the sold item safely: update if exists, otherwise create a record with negative quantity
     try {
       const qtyToDec = Math.abs(Number(quantitySold) || 0);
-      const existing = await Stock.findOne({ model: model, colour: colour, size: size });
+      const modelNorm = (model || '').trim().toUpperCase();
+      const colourNorm = (colour || '').trim().toLowerCase();
+      const specNorm = (spec || '').trim().toLowerCase();
+      const existing = await Stock.findOne({ model: modelNorm, colour: { $regex: new RegExp(`^${colourNorm}$`, 'i') }, size, spec: specNorm });
       if (existing) {
         existing.quantity = (Number(existing.quantity) || 0) - qtyToDec;
         await existing.save();
       } else {
-        // create a stock entry with negative quantity so shortage is visible
-        const newStock = new Stock({ model, colour, size, spec: spec || '', quantity: -qtyToDec });
+        const newStock = new Stock({ model: modelNorm, colour: colourNorm, size, spec: specNorm, quantity: -qtyToDec });
         await newStock.save();
       }
     } catch (err) {
@@ -611,28 +619,20 @@ app.post('/api/users', async (req, res) => {
     if (!username || !password) return res.status(400).json({ error: 'Missing username or password' });
     const exists = await User.findOne({ username });
     if (exists) return res.status(409).json({ error: 'Username already exists' });
-
     const totalUsers = await User.countDocuments();
-    // If no users exist yet, allow creating the first user (bootstrap). First user can be admin if role specified as 'admin', otherwise default to 'admin'.
     if (totalUsers === 0) {
       const hash = await bcrypt.hash(password, 10);
-      const assignedRole = (role === 'admin' || role === 'branch') ? role : 'admin';
-      const user = new User({ username, password: hash, role: assignedRole });
+      const user = new User({ username, password: hash, role: ['admin', 'user', 'branch'].includes(role) ? role : 'admin' });
       await user.save();
       return res.status(201).json({ _id: user._id, username: user.username, role: user.role, createdAt: user.createdAt });
     }
-
-    // For subsequent creations, require creator credentials and admin role
     if (!creatorUsername || !creatorPassword) return res.status(403).json({ error: 'Creator credentials required' });
     const creator = await User.findOne({ username: creatorUsername });
     if (!creator) return res.status(403).json({ error: 'Creator not found or not authorized' });
     const ok = await bcrypt.compare(creatorPassword, creator.password);
     if (!ok || creator.role !== 'admin') return res.status(403).json({ error: 'Creator not authorized' });
-
-    // hash password and create user
     const hash = await bcrypt.hash(password, 10);
-    const assignedRole = (role === 'admin' || role === 'branch') ? role : 'user';
-    const user = new User({ username, password: hash, role: assignedRole });
+    const user = new User({ username, password: hash, role: ['admin', 'user', 'branch'].includes(role) ? role : 'user' });
     await user.save();
     res.status(201).json({ _id: user._id, username: user.username, role: user.role, createdAt: user.createdAt });
   } catch (err) {
