@@ -183,7 +183,9 @@ app.post('/api/raw-material/use', async (req, res) => {
     if (!materialType || !quantity) return res.status(400).json({ error: 'Missing fields: materialType and quantity are required' });
     const qNum = Number(quantity);
     if (Number.isNaN(qNum) || qNum <= 0) return res.status(400).json({ error: 'Quantity must be a positive number' });
-    const item = new RawMaterialUsage({ materialType, spec, colour, sizeOrCount, quantity: qNum });
+    const colourNorm = (colour || '').trim().toLowerCase();
+    const specNorm = (spec || '').trim().toLowerCase();
+    const item = new RawMaterialUsage({ materialType, spec: specNorm, colour: colourNorm, sizeOrCount, quantity: qNum });
     await item.save();
     res.status(201).json(item);
   } catch (err) {
@@ -231,7 +233,9 @@ app.get('/api/raw-material/usage/export', async (req, res) => {
 // POST raw material (add new procurement)
 app.post('/api/raw-material', async (req, res) => {
   try {
-    const { materialType, spec, colour, sizeOrCount, quantity } = req.body;
+    const { materialType, sizeOrCount, quantity } = req.body;
+    const colour = (req.body.colour || '').trim().toLowerCase();
+    const spec = (req.body.spec || '').trim().toLowerCase();
     if (!materialType || !quantity) return res.status(400).json({ error: 'Missing fields' });
     const item = new RawMaterial({ materialType, spec, colour, sizeOrCount, quantity });
     await item.save();

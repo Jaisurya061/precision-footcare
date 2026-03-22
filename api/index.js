@@ -242,7 +242,9 @@ app.get('/api/raw-material/export', async (req, res) => {
 app.get('/api/raw-material', async (req, res) => { try { res.json(await RawMaterial.find().sort({ createdAt: -1 })); } catch { res.status(500).json({ error: 'Failed to fetch raw materials' }); } });
 app.post('/api/raw-material/use', async (req, res) => {
   try {
-    const { materialType, spec, colour, sizeOrCount } = req.body || {};
+    const { materialType, sizeOrCount } = req.body || {};
+    const colour = ((req.body || {}).colour || '').trim().toLowerCase();
+    const spec = ((req.body || {}).spec || '').trim().toLowerCase();
     const quantity = req.body && (req.body.quantity || req.body.quantityUsed || req.body.qty || 0);
     if (!materialType || !quantity) return res.status(400).json({ error: 'Missing fields' });
     const qNum = Number(quantity);
@@ -251,7 +253,7 @@ app.post('/api/raw-material/use', async (req, res) => {
     await item.save(); res.status(201).json(item);
   } catch { res.status(500).json({ error: 'Failed to record usage' }); }
 });
-app.post('/api/raw-material', async (req, res) => { try { const { materialType, spec, colour, sizeOrCount, quantity } = req.body; if (!materialType || !quantity) return res.status(400).json({ error: 'Missing fields' }); const item = new RawMaterial({ materialType, spec, colour, sizeOrCount, quantity }); await item.save(); res.status(201).json(item); } catch { res.status(500).json({ error: 'Failed to add raw material' }); } });
+app.post('/api/raw-material', async (req, res) => { try { const { materialType, sizeOrCount, quantity } = req.body; const colour = (req.body.colour || '').trim().toLowerCase(); const spec = (req.body.spec || '').trim().toLowerCase(); if (!materialType || !quantity) return res.status(400).json({ error: 'Missing fields' }); const item = new RawMaterial({ materialType, spec, colour, sizeOrCount, quantity }); await item.save(); res.status(201).json(item); } catch { res.status(500).json({ error: 'Failed to add raw material' }); } });
 app.delete('/api/raw-material/usage/:id', async (req, res) => { try { const deleted = await RawMaterialUsage.findByIdAndDelete(req.params.id); if (!deleted) return res.status(404).json({ error: 'Usage record not found' }); res.json({ success: true }); } catch { res.status(500).json({ error: 'Failed to delete usage record' }); } });
 app.delete('/api/raw-material/:id', async (req, res) => { try { const deleted = await RawMaterial.findByIdAndDelete(req.params.id); if (!deleted) return res.status(404).json({ error: 'Raw material record not found' }); res.json({ success: true }); } catch { res.status(500).json({ error: 'Failed to delete raw material record' }); } });
 
