@@ -81,7 +81,7 @@ const RawMaterial = mongoose.models.RawMaterial || mongoose.model('RawMaterial',
 const rawMaterialUsageSchema = new mongoose.Schema({ materialType: { type: String, required: true }, spec: String, colour: String, sizeOrCount: String, quantity: { type: Number, required: true }, createdAt: { type: Date, default: Date.now } });
 const RawMaterialUsage = mongoose.models.RawMaterialUsage || mongoose.model('RawMaterialUsage', rawMaterialUsageSchema);
 
-const userSchema = new mongoose.Schema({ username: { type: String, required: true, unique: true }, password: { type: String, required: true }, role: { type: String, enum: ['admin', 'user', 'branch'], default: 'user' }, createdAt: { type: Date, default: Date.now } });
+const userSchema = new mongoose.Schema({ username: { type: String, required: true, unique: true }, password: { type: String, required: true }, role: { type: String, enum: ['admin', 'user', 'branch'], default: 'user' }, rawMaterialAccess: { type: Boolean, default: false }, createdAt: { type: Date, default: Date.now } });
 const User = mongoose.models.User || mongoose.model('User', userSchema);
 
 // Middleware to ensure DB connection on every request
@@ -257,7 +257,8 @@ app.post('/api/raw-material', async (req, res) => { try { const { materialType, 
 app.delete('/api/raw-material/usage/:id', async (req, res) => { try { const deleted = await RawMaterialUsage.findByIdAndDelete(req.params.id); if (!deleted) return res.status(404).json({ error: 'Usage record not found' }); res.json({ success: true }); } catch { res.status(500).json({ error: 'Failed to delete usage record' }); } });
 app.delete('/api/raw-material/:id', async (req, res) => { try { const deleted = await RawMaterial.findByIdAndDelete(req.params.id); if (!deleted) return res.status(404).json({ error: 'Raw material record not found' }); res.json({ success: true }); } catch { res.status(500).json({ error: 'Failed to delete raw material record' }); } });
 
-app.get('/api/users', async (req, res) => { try { const users = await User.find().sort({ createdAt: -1 }); res.json(users.map(u => ({ _id: u._id, username: u.username, role: u.role, createdAt: u.createdAt }))); } catch { res.status(500).json({ error: 'Failed to fetch users' }); } });
+app.get('/api/users', async (req, res) => { try { const users = await User.find().sort({ createdAt: -1 }); res.json(users.map(u => ({ _id: u._id, username: u.username, role: u.role, rawMaterialAccess: u.rawMaterialAccess, createdAt: u.createdAt }))); } catch { res.status(500).json({ error: 'Failed to fetch users' }); } });
+app.put('/api/users/:id', async (req, res) => { try { const { role, rawMaterialAccess } = req.body || {}; const update = {}; if (role && ['admin','user','branch'].includes(role)) update.role = role; if (typeof rawMaterialAccess === 'boolean') update.rawMaterialAccess = rawMaterialAccess; const updated = await User.findByIdAndUpdate(req.params.id, update, { new: true }); if (!updated) return res.status(404).json({ error: 'User not found' }); res.json({ _id: updated._id, username: updated.username, role: updated.role, rawMaterialAccess: updated.rawMaterialAccess, createdAt: updated.createdAt }); } catch { res.status(500).json({ error: 'Failed to update user' }); } });
 app.post('/api/users', async (req, res) => {
   try {
     const { username, password, role, creatorUsername, creatorPassword } = req.body || {};
@@ -285,7 +286,7 @@ app.post('/api/auth/login', async (req, res) => {
     if (!username || !password) return res.status(400).json({ error: 'Missing username or password' });
     const user = await User.findOne({ username });
     if (!user || !(await bcrypt.compare(password, user.password))) return res.status(401).json({ error: 'Invalid credentials' });
-    res.json({ username: user.username, role: user.role });
+    res.json({ username: user.username, role: user.role, rawMaterialAccess: user.rawMaterialAccess });
   } catch { res.status(500).json({ error: 'Login failed' }); }
 });
 

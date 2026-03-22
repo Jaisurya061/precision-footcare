@@ -85,6 +85,7 @@ const userSchema = new mongoose.Schema({
   username: { type: String, required: true, unique: true },
   password: { type: String, required: true },
   role: { type: String, enum: ['admin', 'user', 'branch'], default: 'user' },
+  rawMaterialAccess: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now }
 });
 
@@ -609,7 +610,7 @@ app.get('/api/users', async (req, res) => {
   try {
     const users = await User.find().sort({ createdAt: -1 });
     // do not send passwords
-    const safe = users.map(u => ({ _id: u._id, username: u.username, role: u.role, createdAt: u.createdAt }));
+    const safe = users.map(u => ({ _id: u._id, username: u.username, role: u.role, rawMaterialAccess: u.rawMaterialAccess, createdAt: u.createdAt }));
     res.json(safe);
   } catch (err) {
     console.error('Failed to fetch users', err);
@@ -645,6 +646,21 @@ app.post('/api/users', async (req, res) => {
   }
 });
 
+app.put('/api/users/:id', async (req, res) => {
+  try {
+    const { role, rawMaterialAccess } = req.body || {};
+    const update = {};
+    if (role && ['admin', 'user', 'branch'].includes(role)) update.role = role;
+    if (typeof rawMaterialAccess === 'boolean') update.rawMaterialAccess = rawMaterialAccess;
+    const updated = await User.findByIdAndUpdate(req.params.id, update, { new: true });
+    if (!updated) return res.status(404).json({ error: 'User not found' });
+    res.json({ _id: updated._id, username: updated.username, role: updated.role, rawMaterialAccess: updated.rawMaterialAccess, createdAt: updated.createdAt });
+  } catch (err) {
+    console.error('Failed to update user', err);
+    res.status(500).json({ error: 'Failed to update user' });
+  }
+});
+
 app.delete('/api/users/:id', async (req, res) => {
   try {
     const id = req.params.id;
@@ -666,8 +682,7 @@ app.post('/api/auth/login', async (req, res) => {
     if (!user) return res.status(401).json({ error: 'Invalid credentials' });
     const ok = await bcrypt.compare(password, user.password);
     if (!ok) return res.status(401).json({ error: 'Invalid credentials' });
-    // successful login
-    res.json({ username: user.username, role: user.role });
+    res.json({ username: user.username, role: user.role, rawMaterialAccess: user.rawMaterialAccess });
   } catch (err) {
     console.error('Login failed', err);
     res.status(500).json({ error: 'Login failed' });

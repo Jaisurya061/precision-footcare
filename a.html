@@ -326,10 +326,10 @@
                     <button class="btn admin-only" onclick="applyHighlights(true)">Apply Highlight</button>
                 </div>
             </div>
-            <p class="note">Admin can create and delete users.</p>
+            <p class="note">Admin can create, edit and delete users.</p>
             <table>
                 <thead>
-                    <tr><th>Username</th><th>Role</th><th>Created</th><th>Action</th></tr>
+                    <tr><th>Username</th><th>Role</th><th>Raw Material Access</th><th>Created</th><th>Action</th></tr>
                 </thead>
                 <tbody id="users-table"></tbody>
             </table>
@@ -379,20 +379,17 @@
         function getRole() { return sessionStorage.getItem('role') || null; }
         function applyRoleVisibility() {
             const role = getRole();
-            // admin-only elements
+            const rawAccess = sessionStorage.getItem('rawMaterialAccess') === 'true';
             document.querySelectorAll('.admin-only').forEach(el => {
                 el.style.display = (role === 'admin') ? '' : 'none';
             });
-            // branch-only elements (visible to admin + branch)
             document.querySelectorAll('.branch-only').forEach(el => {
                 el.style.display = (role === 'admin' || role === 'branch') ? '' : 'none';
             });
-            // Raw material tab visible to admin and branch only
+            // Raw material tab: admin always, branch always, user only if rawMaterialAccess granted
             const rawNav = document.getElementById('nav-raw-material');
-            if (rawNav) rawNav.style.display = (role === 'admin' || role === 'branch') ? '' : 'none';
-            // Users nav only for admin
+            if (rawNav) rawNav.style.display = (role === 'admin' || role === 'branch' || (role === 'user' && rawAccess)) ? '' : 'none';
             const usersNav = document.querySelector('.btn.admin-only[onclick="showSection(\'users\')"]');
-
             const user = sessionStorage.getItem('username');
             const header = document.querySelector('.header');
             if (header) {
@@ -434,7 +431,8 @@
         }
         function showSection(sectionId) {
             if (sectionId === 'users' && getRole() !== 'admin') { alert('Access denied'); return; }
-            if (sectionId === 'raw-material' && getRole() === 'user') { alert('Access denied'); return; }
+            const rawAccess = sessionStorage.getItem('rawMaterialAccess') === 'true';
+            if (sectionId === 'raw-material' && getRole() === 'user' && !rawAccess) { alert('Access denied'); return; }
             document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
             document.getElementById(sectionId).classList.add('active');
         }
@@ -780,9 +778,19 @@
                 items.forEach(u => {
                     const tr = document.createElement('tr');
                     tr.setAttribute('data-id', u._id);
+                    const rawChecked = u.rawMaterialAccess ? 'checked' : '';
                     tr.innerHTML = `
                         <td>${escapeHtml(u.username)}</td>
-                        <td>${escapeHtml(u.role)}</td>
+                        <td>
+                            <select onchange="updateUser('${u._id}', this.value, null)" style="width:auto;padding:6px;">
+                                <option value="user" ${u.role==='user'?'selected':''}>user</option>
+                                <option value="branch" ${u.role==='branch'?'selected':''}>branch</option>
+                                <option value="admin" ${u.role==='admin'?'selected':''}>admin</option>
+                            </select>
+                        </td>
+                        <td style="text-align:center;">
+                            <input type="checkbox" ${rawChecked} onchange="updateUser('${u._id}', null, this.checked)" />
+                        </td>
                         <td>${new Date(u.createdAt).toLocaleString()}</td>
                         <td><button class="btn admin-only" onclick="deleteUser(this)">Delete</button></td>
                     `;
@@ -790,6 +798,16 @@
                 });
                 applyRoleVisibility();
             } catch (err) { console.error('Failed to load users', err); }
+        }
+
+        async function updateUser(id, role, rawMaterialAccess) {
+            try {
+                const body = {};
+                if (role !== null) body.role = role;
+                if (rawMaterialAccess !== null) body.rawMaterialAccess = rawMaterialAccess;
+                const res = await fetch(API_BASE + '/api/users/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+                if (!res.ok) throw new Error('Update failed');
+            } catch (err) { alert('Error updating user: ' + err.message); await loadUsers(); }
         }
 
         async function createUser() {
