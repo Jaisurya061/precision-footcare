@@ -151,6 +151,16 @@
 
             <div id="sale-record-section" style="display:none; margin-top:20px;">
                 <h3>Record Sale</h3>
+                <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:center;">
+                    <input id="sale-record-search" type="text" placeholder="Search model..." style="width:180px;padding:8px 12px;border:2px solid #e9ecef;border-radius:8px;font-size:14px;" oninput="filterSaleRecordTable()" />
+                    <input id="sale-record-colour" type="text" placeholder="Filter colour..." style="width:150px;padding:8px 12px;border:2px solid #e9ecef;border-radius:8px;font-size:14px;" oninput="filterSaleRecordTable()" />
+                    <input id="sale-record-size" type="text" placeholder="Filter size..." style="width:120px;padding:8px 12px;border:2px solid #e9ecef;border-radius:8px;font-size:14px;" oninput="filterSaleRecordTable()" />
+                    <select id="sale-record-stock-filter" onchange="filterSaleRecordTable()" style="width:160px;padding:8px 12px;border:2px solid #e9ecef;border-radius:8px;font-size:14px;">
+                        <option value="all">All Stock</option>
+                        <option value="available">Available Only</option>
+                        <option value="out">Out of Stock</option>
+                    </select>
+                </div>
                 <table id="sale-stock-table">
                     <thead>
                         <tr>
@@ -1075,6 +1085,24 @@
             const q = (document.getElementById('sale-search').value || '').trim().toLowerCase();
             document.querySelectorAll('#sales-table tr').forEach(tr => {
                 tr.style.display = (!q || (tr.cells[1] && tr.cells[1].textContent.toLowerCase().includes(q))) ? '' : 'none';
+            });
+        }
+
+        function filterSaleRecordTable() {
+            const q = (document.getElementById('sale-record-search').value || '').trim().toLowerCase();
+            const c = (document.getElementById('sale-record-colour').value || '').trim().toLowerCase();
+            const s = (document.getElementById('sale-record-size').value || '').trim().toLowerCase();
+            const f = document.getElementById('sale-record-stock-filter').value;
+            document.querySelectorAll('#sale-stock-body tr').forEach(tr => {
+                const model = (tr.cells[0] && tr.cells[0].textContent.toLowerCase()) || '';
+                const colour = (tr.cells[1] && tr.cells[1].textContent.toLowerCase()) || '';
+                const size = (tr.cells[2] && tr.cells[2].textContent.toLowerCase()) || '';
+                const qty = parseInt(tr.cells[4] && tr.cells[4].textContent) || 0;
+                const matchSearch = !q || model.includes(q);
+                const matchColour = !c || colour.includes(c);
+                const matchSize = !s || size.includes(s);
+                const matchFilter = f === 'all' || (f === 'available' && qty > 0) || (f === 'out' && qty <= 0);
+                tr.style.display = (matchSearch && matchColour && matchSize && matchFilter) ? '' : 'none';
             });
         }
 
