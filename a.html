@@ -56,6 +56,7 @@
             <button class="btn" onclick="showSection('sales')">Sales</button>
             <button id="nav-raw-material" class="btn" onclick="showSection('raw-material')">Raw Material</button>
             <button class="btn admin-only" onclick="showSection('users')">Users</button>
+            <button class="btn admin-only" onclick="showSection('workers')">Workers</button>
             <button class="btn" onclick="showSection('reports')">Reports</button>
             <button class="btn" style="margin-left:auto;" onclick="logout()">Logout</button>
         </div>
@@ -357,6 +358,52 @@
                 <select id="new-user-role"><option value="user">user</option><option value="branch">branch</option><option value="admin">admin</option></select>
             </div>
             <button class="btn admin-only" onclick="createUser()">Create User</button>
+        </div>
+
+        <!-- Workers Section (admin only) -->
+        <div id="workers" class="section">
+            <h2>Workers</h2>
+            <div style="margin: 10px 0; display:flex; gap:10px; flex-wrap:wrap;">
+                <button id="btn-workers-list" class="btn sub-btn" onclick="showWorkerSubsection('workers-list-section')">Workers</button>
+                <button id="btn-workers-log" class="btn sub-btn" onclick="showWorkerSubsection('workers-log-section')">Log Production</button>
+                <button id="btn-workers-report" class="btn sub-btn" onclick="showWorkerSubsection('workers-report-section')">Production Report</button>
+            </div>
+
+            <div id="workers-list-section">
+                <h3>Workers</h3>
+                <table>
+                    <thead><tr><th>Name</th><th>Role</th><th>Joined</th><th>Action</th></tr></thead>
+                    <tbody id="workers-table"></tbody>
+                </table>
+                <h4 style="margin-top:20px;">Add Worker</h4>
+                <div class="form-group"><label>Name:</label><input id="worker-name" placeholder="Worker name" /></div>
+                <div class="form-group"><label>Role:</label><input id="worker-role" placeholder="e.g. Stitching, Cutting" /></div>
+                <button class="btn" onclick="addWorker()">Add</button>
+            </div>
+
+            <div id="workers-log-section" style="display:none; margin-top:20px;">
+                <h3>Log Production</h3>
+                <div class="form-group"><label>Worker:</label><select id="log-worker-id"></select></div>
+                <div class="form-group"><label>Model:</label><input id="log-model" placeholder="Model" /></div>
+                <div class="form-group"><label>Colour:</label><input id="log-colour" placeholder="Colour" /></div>
+                <div class="form-group"><label>Size:</label><input id="log-size" placeholder="Size" /></div>
+                <div class="form-group"><label>Quantity:</label><input type="number" id="log-qty" placeholder="Quantity" /></div>
+                <div class="form-group"><label>Date:</label><input type="date" id="log-date" /></div>
+                <button class="btn" onclick="logProduction()">Log Production</button>
+            </div>
+
+            <div id="workers-report-section" style="display:none; margin-top:20px;">
+                <h3>Production Report</h3>
+                <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:center;">
+                    <select id="report-worker-filter" style="width:180px;padding:8px;border:2px solid #e9ecef;border-radius:8px;"><option value="">All Workers</option></select>
+                    <input type="date" id="report-worker-date" style="padding:8px;border:2px solid #e9ecef;border-radius:8px;" />
+                    <button class="btn" onclick="loadProductionReport()">Filter</button>
+                </div>
+                <table>
+                    <thead><tr><th>Worker</th><th>Model</th><th>Colour</th><th>Size</th><th>Qty</th><th>Date</th><th>Action</th></tr></thead>
+                    <tbody id="production-table"></tbody>
+                </table>
+            </div>
         </div>
 
         <!-- Reports Section -->
@@ -1103,6 +1150,124 @@
                 const matchFilter = f === 'all' || (f === 'available' && qty > 0) || (f === 'out' && qty <= 0);
                 tr.style.display = (matchSearch && matchColour && matchSize && matchFilter) ? '' : 'none';
             });
+        }
+
+        function showWorkerSubsection(subId) {
+            ['workers-list-section','workers-log-section','workers-report-section'].forEach(id => {
+                const el = document.getElementById(id); if (el) el.style.display = 'none';
+            });
+            document.getElementById(subId).style.display = 'block';
+            ['btn-workers-list','btn-workers-log','btn-workers-report'].forEach(id => {
+                const b = document.getElementById(id); if (b) b.classList.remove('active');
+            });
+            const map = { 'workers-list-section': 'btn-workers-list', 'workers-log-section': 'btn-workers-log', 'workers-report-section': 'btn-workers-report' };
+            const b = document.getElementById(map[subId]); if (b) b.classList.add('active');
+            if (subId === 'workers-list-section') loadWorkers();
+            else if (subId === 'workers-log-section') { loadWorkers(); document.getElementById('log-date').value = new Date().toISOString().split('T')[0]; }
+            else if (subId === 'workers-report-section') { loadWorkerFilterDropdown(); loadProductionReport(); }
+        }
+
+        async function loadWorkers() {
+            try {
+                const res = await fetch(API_BASE + '/api/workers');
+                const items = await res.json();
+                const tbody = document.getElementById('workers-table');
+                if (tbody) {
+                    tbody.innerHTML = '';
+                    items.forEach(w => {
+                        const tr = document.createElement('tr');
+                        tr.setAttribute('data-id', w._id);
+                        tr.innerHTML = `<td>${escapeHtml(w.name)}</td><td>${escapeHtml(w.role||'')}</td><td>${new Date(w.createdAt).toLocaleDateString()}</td><td><button class="btn" style="padding:8px 14px;font-size:13px;" onclick="deleteWorker(this)">Delete</button></td>`;
+                        tbody.appendChild(tr);
+                    });
+                }
+                const sel = document.getElementById('log-worker-id');
+                if (sel) { sel.innerHTML = items.map(w => `<option value="${w._id}">${escapeHtml(w.name)}</option>`).join(''); }
+            } catch (err) { console.error('Failed to load workers', err); }
+        }
+
+        async function addWorker() {
+            const name = (document.getElementById('worker-name').value||'').trim();
+            const role = (document.getElementById('worker-role').value||'').trim();
+            if (!name) { alert('Enter worker name'); return; }
+            try {
+                const res = await fetch(API_BASE + '/api/workers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, role }) });
+                if (!res.ok) throw new Error('Failed');
+                document.getElementById('worker-name').value = '';
+                document.getElementById('worker-role').value = '';
+                await loadWorkers();
+            } catch (err) { alert('Error: ' + err.message); }
+        }
+
+        async function deleteWorker(btn) {
+            const tr = btn.closest('tr');
+            const id = tr && tr.getAttribute('data-id');
+            if (!id || !confirm('Delete this worker?')) return;
+            try {
+                const res = await fetch(API_BASE + '/api/workers/' + id, { method: 'DELETE' });
+                if (!res.ok) throw new Error('Failed');
+                await loadWorkers();
+            } catch (err) { alert('Error: ' + err.message); }
+        }
+
+        async function logProduction() {
+            const workerId = (document.getElementById('log-worker-id').value||'').trim();
+            const model = (document.getElementById('log-model').value||'').trim();
+            const colour = (document.getElementById('log-colour').value||'').trim();
+            const size = (document.getElementById('log-size').value||'').trim();
+            const qty = parseInt(document.getElementById('log-qty').value, 10);
+            const date = document.getElementById('log-date').value;
+            if (!workerId || !model || !colour || !size || !qty || qty <= 0 || !date) { alert('Fill all fields'); return; }
+            try {
+                const res = await fetch(API_BASE + '/api/production', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ workerId, model, colour, size, quantity: qty, date }) });
+                if (!res.ok) throw new Error('Failed');
+                document.getElementById('log-model').value = '';
+                document.getElementById('log-colour').value = '';
+                document.getElementById('log-size').value = '';
+                document.getElementById('log-qty').value = '';
+                alert('Production logged!');
+            } catch (err) { alert('Error: ' + err.message); }
+        }
+
+        async function loadWorkerFilterDropdown() {
+            try {
+                const res = await fetch(API_BASE + '/api/workers');
+                const items = await res.json();
+                const sel = document.getElementById('report-worker-filter');
+                if (sel) sel.innerHTML = '<option value="">All Workers</option>' + items.map(w => `<option value="${w._id}">${escapeHtml(w.name)}</option>`).join('');
+            } catch (err) { console.error(err); }
+        }
+
+        async function loadProductionReport() {
+            try {
+                const workerId = document.getElementById('report-worker-filter').value;
+                const date = document.getElementById('report-worker-date').value;
+                let qs = [];
+                if (workerId) qs.push('workerId=' + workerId);
+                if (date) qs.push('date=' + date);
+                const res = await fetch(API_BASE + '/api/production' + (qs.length ? '?' + qs.join('&') : ''));
+                const items = await res.json();
+                const tbody = document.getElementById('production-table');
+                if (!tbody) return;
+                tbody.innerHTML = '';
+                items.forEach(p => {
+                    const tr = document.createElement('tr');
+                    tr.setAttribute('data-id', p._id);
+                    tr.innerHTML = `<td>${escapeHtml(p.workerName||'')}</td><td>${escapeHtml(p.model)}</td><td>${escapeHtml(p.colour)}</td><td>${escapeHtml(p.size)}</td><td>${p.quantity}</td><td>${new Date(p.date).toLocaleDateString()}</td><td><button class="btn" style="padding:8px 14px;font-size:13px;" onclick="deleteProduction(this)">Delete</button></td>`;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) { console.error('Failed to load production report', err); }
+        }
+
+        async function deleteProduction(btn) {
+            const tr = btn.closest('tr');
+            const id = tr && tr.getAttribute('data-id');
+            if (!id || !confirm('Delete this record?')) return;
+            try {
+                const res = await fetch(API_BASE + '/api/production/' + id, { method: 'DELETE' });
+                if (!res.ok) throw new Error('Failed');
+                await loadProductionReport();
+            } catch (err) { alert('Error: ' + err.message); }
         }
 
         window.addEventListener('DOMContentLoaded', function () {
